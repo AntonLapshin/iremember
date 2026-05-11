@@ -1,0 +1,24 @@
+# iremember configuration
+# This file is read by the MCP server at startup.
+
+qdrant:
+  url: "http://localhost:6333"
+  collection: "iremember_memories"
+
+embed:
+  provider: "ollama"
+  model: "nomic-embed-text"
+  base_url: "http://localhost:11434"
+  # dimensionality is auto-detected, override if needed:
+  # dimensions: 768
+
+llm:
+  provider: "ollama"
+  model: "llama3.2"
+  base_url: "http://localhost:11434"
+
+# cosine similarity threshold for deduplication (0.0 - 1.0)
+dedup_threshold: 0.92
+
+# max results returned by default
+default_retrieval_limit: 10

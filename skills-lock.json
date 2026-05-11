@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "skills": {
+    "qdrant-clients-sdk": {
+      "source": "qdrant/skills",
+      "sourceType": "github",
+      "skillPath": "skills/qdrant-clients-sdk/SKILL.md",
+      "computedHash": "e25955a40ed77f8f098df304bb157cd2e10731dee8bccc466c3383e2360dbec7"
+    },
+    "qdrant-deployment-options": {
+      "source": "qdrant/skills",
+      "sourceType": "github",
+      "skillPath": "skills/qdrant-deployment-options/SKILL.md",
+      "computedHash": "305665a080945a6a599fea5ec0505852793ada4193f4673465b2142e86798935"
+    },
+    "qdrant-model-migration": {
+      "source": "qdrant/skills",
+      "sourceType": "github",
+      "skillPath": "skills/qdrant-model-migration/SKILL.md",
+      "computedHash": "5f4be39b731a2fa0b3f9006b27904a3ae6047e7c65bca77e6d01809992287f90"
+    },
+    "qdrant-monitoring": {
+      "source": "qdrant/skills",
+      "sourceType": "github",
+      "skillPath": "skills/qdrant-monitoring/SKILL.md",
+      "computedHash": "6b8c29daf96e40d27c3d96789c2c10817c5df609be18d0182f5bf6f2c5cb5f19"
+    },
+    "qdrant-performance-optimization": {
+      "source": "qdrant/skills",
+      "sourceType": "github",
+      "skillPath": "skills/qdrant-performance-optimization/SKILL.md",
+      "computedHash": "97c39b74dfaeb8ced7cff94f1e686f4e0a2aefdc45f2d7b32f9550124eb35107"
+    },
+    "qdrant-scaling": {
+      "source": "qdrant/skills",
+      "sourceType": "github",
+      "skillPath": "skills/qdrant-scaling/SKILL.md",
+      "computedHash": "eb2fcf7b3c8588a1db1256cdf1ee81a76980e8a202640e07e41ef690b284f2d8"
+    },
+    "qdrant-search-quality": {
+      "source": "qdrant/skills",
+      "sourceType": "github",
+      "skillPath": "skills/qdrant-search-quality/SKILL.md",
+      "computedHash": "8535d4eb1a65602363b3fc920af8fb8d5edd23fb35e0862609f4ee6fd67e53cd"
+    },
+    "qdrant-version-upgrade": {
+      "source": "qdrant/skills",
+      "sourceType": "github",
+      "skillPath": "skills/qdrant-version-upgrade/SKILL.md",
+      "computedHash": "897c315271e29fde7b600f1fe515aa08feb7fdf225955d8b99042ab5bc0228fe"
+    }
+  }
+}
