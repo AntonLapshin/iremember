@@ -290,7 +290,43 @@ function formatMemoryRecord(
   };
 }
 
+function printHelp(): void {
+  console.log("iremember-mcp — Persistent Memory for OpenCode");
+  console.log("");
+  console.log("Usage:");
+  console.log("  iremember-mcp               Run the MCP server (stdio transport)");
+  console.log("  iremember-mcp init          Initialize iremember in the current project");
+  console.log("  iremember-mcp start         Start Qdrant via Docker");
+  console.log("  iremember-mcp --help        Show this help");
+  console.log("");
+}
+
 async function main() {
+  const subcommand = process.argv[2];
+
+  if (subcommand === "init") {
+    const { runInit } = await import("./init.js");
+    await runInit();
+    return;
+  }
+
+  if (subcommand === "start") {
+    const { runStart } = await import("./start.js");
+    await runStart();
+    return;
+  }
+
+  if (subcommand === "--help" || subcommand === "-h" || subcommand === "help") {
+    printHelp();
+    return;
+  }
+
+  if (subcommand !== undefined) {
+    console.error(`Unknown command: ${subcommand}`);
+    console.error("Run 'iremember-mcp --help' for usage.");
+    process.exit(1);
+  }
+
   log("[iremember] Starting up...");
 
   try {

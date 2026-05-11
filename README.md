@@ -38,52 +38,51 @@ iremember gives OpenCode long-term memory via an MCP server. It can save, retrie
 
 ## Quick Start
 
+**1. Build and install the tool globally:**
+
 ```powershell
-# Windows
-.\install.ps1
-
-# macOS / Linux
-bash install.sh
+cd mcp-server
+npm install
+npm run build
+npm install -g --force
 ```
 
-The install script performs 7 steps:
+**2. Initialize iremember in your project:**
 
-1. Checks prerequisites (Docker, Node.js, Ollama)
-2. Starts Qdrant via `docker compose up -d`
-3. Pulls Ollama models (`nomic-embed-text`, `llama3.2`)
-4. Installs npm dependencies
-5. Builds the MCP server
-6. Installs globally (`iremember-mcp` command)
-7. Runs the test harness to verify everything works
-
-Then add the following to your `opencode.json`:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "iremember": {
-      "type": "local",
-      "command": ["node", "./mcp-server/dist/index.js"],
-      "environment": {
-        "IREMEMBER_CONFIG": "./config.yaml"
-      },
-      "enabled": true,
-      "timeout": 60000
-    }
-  }
-}
+```powershell
+cd your-project
+iremember-mcp init
 ```
 
-> If iremember is a subdirectory of your project (e.g., cloned into `my-project/iremember/`), adjust the paths accordingly:
-> - `command`: `["node", "./iremember/mcp-server/dist/index.js"]`
-> - `IREMEMBER_CONFIG`: `"./iremember/config.yaml"`
+This interactive wizard will:
+- Check prerequisites (Docker, Node.js, Ollama)
+- Create `config.yaml` with your provider settings (qdrant, embed, llm, dedup threshold, retrieval limit)
+- Install skills into `.agents/skills/` (iremember-save, iremember-retrieve, iremember-manage)
+- Create or update `AGENTS.md` with iremember instructions
+- Add iremember to your `opencode.json`
 
-Restart OpenCode. Tools appear as `iremember_*` in the MCP tool list (`/mcps`).
+**3. Start Qdrant:**
+
+```powershell
+iremember-mcp start
+```
+
+This creates a `docker-compose.iremember.yml` (if one doesn't exist) and starts Qdrant in a Docker container. It waits for Qdrant to become ready on `http://localhost:6333`.
+
+**4. Restart OpenCode.** Tools appear as `iremember_*` in the MCP tool list (`/mcps`).
+
+### CLI Commands
+
+| Command | Description |
+|---------|-------------|
+| `iremember-mcp` | Run the MCP server (stdio transport). This is what OpenCode calls. |
+| `iremember-mcp init` | Initialize iremember: checks prerequisites, creates `config.yaml`, updates `opencode.json`. |
+| `iremember-mcp start` | Starts Qdrant via `docker compose up -d`. Creates the compose file if needed. |
+| `iremember-mcp --help` | Show usage. |
 
 ## Configuration
 
-Edit `config.yaml` to customize providers:
+`iremember-mcp init` generates `config.yaml` interactively. You can also create/edit it manually:
 
 ```yaml
 qdrant:
@@ -122,13 +121,34 @@ llm:
   api_key: "sk-..."
 ```
 
+## opencode.json
+
+`iremember-mcp init` adds the following to your `opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "iremember": {
+      "type": "local",
+      "command": ["iremember-mcp"],
+      "environment": {
+        "IREMEMBER_CONFIG": "./config.yaml"
+      },
+      "enabled": true,
+      "timeout": 60000
+    }
+  }
+}
+```
+
 ## MCP Tools
 
 ### Core (save & retrieve)
 
 | Tool | Description |
 |------|-------------|
-| `save_memory` | Embed text → store in Qdrant with metadata. Auto-scores importance via LLM. |
+| `save_memory` | Embed text -> store in Qdrant with metadata. Auto-scores importance via LLM. |
 | `retrieve_memories` | Semantic search with natural language query. Optional tag filter. |
 | `get_memory` | Fetch a single memory by ID. |
 | `update_memory` | Modify an existing memory's text, tags, or importance. |
@@ -168,12 +188,13 @@ iremember/
 ├── config.yaml                     # User-configurable settings
 ├── docker-compose.yml              # Qdrant Docker service
 ├── AGENTS.md                       # OpenCode standing instructions
-├── install.ps1 / install.sh        # One-command setup
 ├── mcp-server/
 │   ├── package.json
 │   ├── tsconfig.json
 │   ├── src/
-│   │   ├── index.ts                # MCP server entry (stdio transport, 13 tools)
+│   │   ├── index.ts                # Entry point (MCP server + CLI dispatch)
+│   │   ├── init.ts                 # init wizard (config.yaml + opencode.json)
+│   │   ├── start.ts                # Start Qdrant via Docker
 │   │   ├── config.ts               # YAML config loader with multi-path search
 │   │   ├── embedding.ts            # Ollama + OpenAI-compat embedding providers
 │   │   ├── llm.ts                  # Summarize, score importance, extract memories
@@ -251,8 +272,8 @@ Requires Qdrant (Docker) to be running. Ollama is optional — the test saves wi
 # Run the MCP server directly (enters stdio mode — leave it running)
 node .\mcp-server\dist\index.js
 
-# In another terminal, verify Qdrant is healthy
-curl http://localhost:6333/health
+# In another terminal, verify Qdrant is running
+curl http://localhost:6333
 
 # Verify Ollama has the models
 ollama list

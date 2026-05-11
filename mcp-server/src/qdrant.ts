@@ -33,7 +33,8 @@ export async function ensureCollection(): Promise<void> {
     initialized = true;
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
-    if (msg.includes("Not found") || msg.includes("doesn't exist")) {
+    const msgLower = msg.toLowerCase();
+    if (msgLower.includes("not found") || msgLower.includes("doesn't exist")) {
       const dims = await getEmbeddingDimensions();
       await qdrant.createCollection(name, {
         vectors: {

@@ -27,6 +27,11 @@ function send(proc: ChildProcess, method: string, params?: Record<string, unknow
   return id;
 }
 
+function sendNotification(proc: ChildProcess, method: string, params?: Record<string, unknown>): void {
+  const msg = JSON.stringify({ jsonrpc: "2.0", method, params: params ?? {} });
+  proc.stdin!.write(msg + "\n");
+}
+
 function readLine(proc: ChildProcess): Promise<string> {
   return new Promise((resolve, reject) => {
     const onData = (chunk: Buffer) => {
@@ -94,8 +99,8 @@ async function run() {
       clientInfo: { name: "iremember-tester", version: "1.0.0" },
     })) as { capabilities: Record<string, unknown> };
 
-    // Send initialized notification
-    send(proc, "notifications/initialized");
+    // Send initialized notification (must NOT have id to be a proper JSON-RPC notification)
+    sendNotification(proc, "notifications/initialized");
     results.push(initResult.capabilities ? "PASS initialize" : "FAIL initialize: no capabilities");
     initResult.capabilities ? passed++ : failed++;
     console.log(`  ${initResult.capabilities ? "PASS" : "FAIL"} initialize`);
@@ -118,16 +123,21 @@ async function run() {
         importance_hint: 8,
         source: "test-harness",
       },
-    })) as { content: Array<{ text: string }> };
+    })) as { content: Array<{ text: string }>; isError?: boolean };
 
-    const saved = JSON.parse(saveResult.content[0].text);
-    if (saved.status === "saved" && saved.memory?.id) {
-      savedMemoryId = saved.memory.id;
-      console.log(`  PASS save_memory (id: ${saved.memory.id})`);
-      passed++;
-    } else {
-      console.log(`  FAIL save_memory: ${saveResult.content[0].text}`);
+    if (saveResult.isError) {
+      console.log(`  FAIL save_memory — tool error: ${saveResult.content[0].text}`);
       failed++;
+    } else {
+      const saved = JSON.parse(saveResult.content[0].text);
+      if (saved.status === "saved" && saved.memory?.id) {
+        savedMemoryId = saved.memory.id;
+        console.log(`  PASS save_memory (id: ${saved.memory.id})`);
+        passed++;
+      } else {
+        console.log(`  FAIL save_memory: ${saveResult.content[0].text}`);
+        failed++;
+      }
     }
 
     // Test 4: Retrieve memories
@@ -138,18 +148,23 @@ async function run() {
         query: "TypeScript MCP server development preferences",
         limit: 5,
       },
-    })) as { content: Array<{ text: string }> };
+    })) as { content: Array<{ text: string }>; isError?: boolean };
 
-    const retrieved = JSON.parse(retrieveResult.content[0].text);
-    if (retrieved.results && retrieved.results.length > 0) {
-      console.log(`  PASS retrieve_memories — ${retrieved.results.length} results`);
-      for (const r of retrieved.results.slice(0, 3)) {
-        console.log(`    [${r.id}] score=${r.score.toFixed(3)} "${r.text.slice(0, 80)}..."`);
-      }
-      passed++;
-    } else {
-      console.log(`  FAIL retrieve_memories: no results`);
+    if (retrieveResult.isError) {
+      console.log(`  FAIL retrieve_memories — tool error: ${retrieveResult.content[0].text}`);
       failed++;
+    } else {
+      const retrieved = JSON.parse(retrieveResult.content[0].text);
+      if (retrieved.results && retrieved.results.length > 0) {
+        console.log(`  PASS retrieve_memories — ${retrieved.results.length} results`);
+        for (const r of retrieved.results.slice(0, 3)) {
+          console.log(`    [${r.id}] score=${r.score.toFixed(3)} "${r.text.slice(0, 80)}..."`);
+        }
+        passed++;
+      } else {
+        console.log(`  FAIL retrieve_memories: no results`);
+        failed++;
+      }
     }
 
     // Test 5: Get stats
@@ -157,11 +172,16 @@ async function run() {
     const statsResult = (await call(proc, "tools/call", {
       name: "get_stats",
       arguments: {},
-    })) as { content: Array<{ text: string }> };
+    })) as { content: Array<{ text: string }>; isError?: boolean };
 
-    const stats = JSON.parse(statsResult.content[0].text);
-    console.log(`  PASS get_stats — ${stats.pointsCount} points, ${stats.vectorsCount} vectors`);
-    passed++;
+    if (statsResult.isError) {
+      console.log(`  FAIL get_stats — tool error: ${statsResult.content[0].text}`);
+      failed++;
+    } else {
+      const stats = JSON.parse(statsResult.content[0].text);
+      console.log(`  PASS get_stats — ${stats.pointsCount} points, ${stats.vectorsCount} vectors`);
+      passed++;
+    }
 
     // Test 6: Delete test memory
     if (savedMemoryId) {
@@ -169,15 +189,20 @@ async function run() {
       const deleteResult = (await call(proc, "tools/call", {
         name: "delete_memory",
         arguments: { memory_id: savedMemoryId },
-      })) as { content: Array<{ text: string }> };
+      })) as { content: Array<{ text: string }>; isError?: boolean };
 
-      const deleted = JSON.parse(deleteResult.content[0].text);
-      if (deleted.status === "deleted") {
-        console.log(`  PASS delete_memory`);
-        passed++;
-      } else {
-        console.log(`  FAIL delete_memory: ${deleteResult.content[0].text}`);
+      if (deleteResult.isError) {
+        console.log(`  FAIL delete_memory — tool error: ${deleteResult.content[0].text}`);
         failed++;
+      } else {
+        const deleted = JSON.parse(deleteResult.content[0].text);
+        if (deleted.status === "deleted") {
+          console.log(`  PASS delete_memory`);
+          passed++;
+        } else {
+          console.log(`  FAIL delete_memory: ${deleteResult.content[0].text}`);
+          failed++;
+        }
       }
     } else {
       console.log("\n[6/6] Skipping cleanup (no saved memory)");
